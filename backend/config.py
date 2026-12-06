@@ -1,9 +1,8 @@
 import logging
 import os
 
+from anthropic import Anthropic
 from dotenv import load_dotenv
-from google import genai
-from google.genai import types
 
 load_dotenv()
 
@@ -13,14 +12,11 @@ logging.basicConfig(
 )
 logger = logging.getLogger("pokedex_orchestrator")
 
-MODEL_FALLBACK_CHAIN = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
+CLAUDE_MODEL = os.environ["CLAUDE_MODEL"]
 READONLY_DB_URL = os.environ["READONLY_DATABASE_URL"]
 MAX_TOOL_ROUNDS = 3
 
-client = genai.Client(
-    api_key=os.environ["GEMINI_API_KEY"],
-    http_options=types.HttpOptions(
-        retry_options=types.HttpRetryOptions(attempts=1),
-        timeout=15_000,
-    ),
+client = Anthropic(
+    api_key=os.environ["ANTHROPIC_API_KEY"],
+    timeout=15.0,
 )

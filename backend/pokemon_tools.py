@@ -1,6 +1,97 @@
 from database import pool
 
 
+# CLAUDE TOOLS
+GET_POKEMON_DETAILS_TOOLS = {
+    "name": "get_pokemon_details",
+    "description": (
+        "Fetch details for one Kanto Pokémon (#1–#151) by name. "
+        "Call this when the user asks about a specific Pokémon's types, "
+        "base stats, abilities, or ability effect descriptions. "
+        "The name is trimmed and converted to lowercase before lookup. "
+        "Returns JSON with the Pokémon database row and its abilities "
+        "(name, short effect, and whether each ability is hidden). "
+        "Returns an error if the Pokémon is not found. "
+        "This tool does not calculate type weaknesses or compare multiple "
+        "Pokémon; use the relevant dedicated tool for those questions."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "pokemon_name": {
+                "type": "string",
+                "description": "The Pokémon's name, such as pikachu.",
+            },
+        },
+        "required": ["pokemon_name"],
+        "additionalProperties": False,
+    },
+    "strict": True
+}
+
+GET_POKEMON_WEAKNESSES_TOOLS = {
+    "name": "get_pokemon_weaknesses",
+    "description": (
+        "Fetch one Kanto Pokémon's non-neutral type matchups. "
+        "Call this when the user asks which types are super effective "
+        "against, resisted by, or ineffective against a Pokémon. "
+        "Returns JSON with the Pokémon name and matchup entries containing "
+        "the attacking type and damage multiplier. Neutral 1× matchups are "
+        "excluded. The name is trimmed and converted to lowercase before "
+        "lookup. Returns an error if no matchup rows are found. "
+        "This tool does not return base stats or abilities; use "
+        "get_pokemon_details for those."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "pokemon_name": {
+                "type": "string",
+                "description": "The Pokémon's name, such as charizard.",
+            },
+        },
+        "required": ["pokemon_name"],
+        "additionalProperties": False,
+    },
+    "strict": True
+}
+
+COMPARE_POKEMON_STATS_TOOLS = {
+    "name": "compare_pokemon_stats",
+    "description": (
+        "Fetch base stats for one to two Kanto Pokémon (#1–#151). "
+        "Call this when the user asks to compare Pokémon or visualize "
+        "their base stats. Names are trimmed, converted to lowercase, "
+        "and duplicates are removed; at most two names are looked up. "
+        "Returns JSON with a stats list containing each found Pokémon's "
+        "name, HP, Attack, Defense, Special Attack, Special Defense, and "
+        "Speed, plus a not_found list for names absent from the database. "
+        "Results are ordered by Pokédex ID, not by the input order. "
+        "This tool does not return abilities or type matchups; use the "
+        "corresponding dedicated tool for those questions."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "pokemon_names": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "One to two Pokémon names.",
+            },
+        },
+        "required": ["pokemon_names"],
+        "additionalProperties": False,
+    },
+    "strict": True
+}
+
+TOOL_SCHEMAS = [
+    GET_POKEMON_DETAILS_TOOLS,
+    GET_POKEMON_WEAKNESSES_TOOLS,
+    COMPARE_POKEMON_STATS_TOOLS,
+]
+
+
 def get_pokemon_details(pokemon_name: str) -> dict:
     """Fetches a Pokémon's types, base stats, and abilities with effect descriptions."""
     name = pokemon_name.strip().lower()
@@ -49,7 +140,7 @@ def get_pokemon_weaknesses(pokemon_name: str) -> dict:
 
 def compare_pokemon_stats(pokemon_names: list[str]) -> dict:
     """Fetches base stats for one or more Pokémon so they can be compared or charted."""
-    cleaned = list(dict.fromkeys(n.strip().lower() for n in pokemon_names if n.strip()))[:6]
+    cleaned = list(dict.fromkeys(n.strip().lower() for n in pokemon_names if n.strip()))[:2]
     if not cleaned:
         return {"stats": [], "not_found": []}
 
@@ -67,7 +158,6 @@ def compare_pokemon_stats(pokemon_names: list[str]) -> dict:
     found_names = {row["pokemon"] for row in rows}
     missing = [name for name in cleaned if name not in found_names]
     return {"stats": rows, "not_found": missing}
-
 
 TOOL_REGISTRY = {
     "get_pokemon_details": get_pokemon_details,
