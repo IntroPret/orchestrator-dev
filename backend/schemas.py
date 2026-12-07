@@ -22,6 +22,9 @@ class ChartData(BaseModel):
 class ChatApiResponse(BaseModel):
     reply: str
     chart: ChartData | None = None
+    steps: list[str] = Field(default_factory=list)
+    total_input_tokens: int = 0
+    total_output_tokens: int = 0
 
 
 class ChatRequest(BaseModel):

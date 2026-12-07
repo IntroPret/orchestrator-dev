@@ -12,10 +12,16 @@ def run_chat(prompt: str) -> ChatApiResponse:
     messages: list[MessageParam] = [
         {"role": "user", "content": prompt}
     ]
+    steps: list[str] = []
+    total_input_tokens = 0
+    total_output_tokens = 0
 
     for round_idx in range(MAX_TOOL_ROUNDS + 1):
         tools = TOOL_SCHEMAS if round_idx < MAX_TOOL_ROUNDS else []
         response = generate_response(messages, tools)
+
+        total_input_tokens += response.usage.input_tokens
+        total_output_tokens += response.usage.output_tokens
 
         tool_calls = [
             block for block in response.content
@@ -28,7 +34,13 @@ def run_chat(prompt: str) -> ChatApiResponse:
                     status_code=502,
                     detail="Claude returned no valid structured response.",
                 )
-            return response.parsed_output
+
+            steps.append(f"Round {round_idx + 1}: Claude generated final answer")
+            return response.parsed_output.model_copy(update={
+                "steps": steps,
+                "total_input_tokens": total_input_tokens,
+                "total_output_tokens": total_output_tokens,
+            })
 
         if round_idx >= MAX_TOOL_ROUNDS:
             raise HTTPException(
@@ -43,6 +55,13 @@ def run_chat(prompt: str) -> ChatApiResponse:
 
         tool_results = []
         for call in tool_calls:
+            arguments = ", ".join(
+                f"{name}={value!r}" for name, value in call.input.items()
+            )
+            steps.append(
+                f"Round {round_idx + 1}: Claude called {call.name}({arguments})"
+            )
+
             logger.info("Running Pokémon tool: %s(%s)", call.name, call.input)
             fn = TOOL_REGISTRY.get(call.name)
 

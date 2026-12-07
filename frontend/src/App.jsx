@@ -39,6 +39,11 @@ function App() {
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
 
+  const [chatPrompt, setChatPrompt] = useState('')
+  const [chatEntries, setChatEntries] = useState([])
+  const [isChatLoading, setIsChatLoading] = useState(false)
+  const [chatError, setChatError] = useState('')
+
   useEffect(() => {
     const controller = new AbortController()
 
@@ -106,6 +111,35 @@ function App() {
     setFavoritesOnly(false)
   }
 
+  async function submitChat(event) {
+    event.preventDefault()
+    const prompt = chatPrompt.trim()
+    if (!prompt || isChatLoading) return
+
+    setChatError('')
+    setIsChatLoading(true)
+
+    try {
+      const response = await fetch('http://localhost:8000/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt }),
+      })
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+
+      const result = await response.json()
+      setChatEntries((entries) => [...entries, { prompt, result }])
+      setChatPrompt('')
+    } catch (error) {
+      setChatError(error instanceof Error ? error.message : 'Could not send message.')
+    } finally {
+      setIsChatLoading(false)
+    }
+  }
+
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -165,6 +199,45 @@ function App() {
               <span>Favorites</span>
             </div>
           </div>
+        </section>
+
+        <section className="assistant-section" aria-labelledby="assistant-title">
+          <h2 classname="assistant-title" id="assistant-title">Ask the Pokédex</h2>
+
+          <form className="assistant-form" onSubmit={submitChat}>
+            <input
+              id="chat-prompt"
+              className="assistant-input"
+              value={chatPrompt}
+              onChange={(event) => setChatPrompt(event.target.value)}
+              maxLength={2000}
+              placeholder="Compare Pikachu and Charizard..."
+            />
+            <button className='assistant-submit' type="submit" disabled={isChatLoading || !chatPrompt.trim()}>
+              {isChatLoading ? 'Thinking...' : 'Ask'}
+            </button>
+          </form>
+
+          {chatError && <p className="assistant-error" role="alert">Could not send message: {chatError}</p>}
+
+          {chatEntries.map(({ prompt, result }, index) => (
+            <article  className="assistant-entry" key={`${prompt}-${index}`}>
+              <p className="assistant-question" ><strong>You:</strong> {prompt}</p>
+              <p className="assistant-reply">{result.reply}</p>
+
+              <details className="assistant-steps" open={index === chatEntries.length - 1}  >
+                <summary>Orchestrator Steps</summary>
+                <ol>
+                  {result.steps.map((step, stepIndex) => (
+                    <li key={`${step}-${stepIndex}`}>{step}</li>
+                  ))}
+                </ol>
+                <p className="assistant-tokens">
+                  Tokens: {result.total_input_tokens} input · {result.total_output_tokens} output
+                </p>
+              </details>
+            </article>
+          ))}
         </section>
 
         <section className="pokedex-section" id="pokemon" aria-labelledby="pokedex-title">
