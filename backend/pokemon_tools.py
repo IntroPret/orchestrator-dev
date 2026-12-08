@@ -59,10 +59,10 @@ GET_POKEMON_WEAKNESSES_TOOLS = {
 COMPARE_POKEMON_STATS_TOOLS = {
     "name": "compare_pokemon_stats",
     "description": (
-        "Fetch base stats for one to two Kanto Pokémon (#1–#151). "
+        "Fetch base stats for one to five Kanto Pokémon (#1–#151). "
         "Call this when the user asks to compare Pokémon or visualize "
         "their base stats. Names are trimmed, converted to lowercase, "
-        "and duplicates are removed; at most two names are looked up. "
+        "and duplicates are removed; at most five names are looked up. "
         "Returns JSON with a stats list containing each found Pokémon's "
         "name, HP, Attack, Defense, Special Attack, Special Defense, and "
         "Speed, plus a not_found list for names absent from the database. "
@@ -76,7 +76,7 @@ COMPARE_POKEMON_STATS_TOOLS = {
             "pokemon_names": {
                 "type": "array",
                 "items": {"type": "string"},
-                "description": "One to two Pokémon names.",
+                "description": "One to five Pokémon names.",
             },
         },
         "required": ["pokemon_names"],
@@ -140,7 +140,7 @@ def get_pokemon_weaknesses(pokemon_name: str) -> dict:
 
 def compare_pokemon_stats(pokemon_names: list[str]) -> dict:
     """Fetches base stats for one or more Pokémon so they can be compared or charted."""
-    cleaned = list(dict.fromkeys(n.strip().lower() for n in pokemon_names if n.strip()))[:2]
+    cleaned = list(dict.fromkeys(n.strip().lower() for n in pokemon_names if n.strip()))[:5]
     if not cleaned:
         return {"stats": [], "not_found": []}
 

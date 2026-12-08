@@ -1,6 +1,7 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
+from guardrails import GuardrailBlockedError, InvalidInputError
 from database import lifespan, pool
 from orchestrator import run_chat
 from schemas import ChatApiResponse, ChatRequest
@@ -33,4 +34,9 @@ def list_pokemon():
 
 @app.post("/api/chat", response_model=ChatApiResponse)
 def chat(req: ChatRequest) -> ChatApiResponse:
-    return run_chat(req.prompt)
+    try:
+        return run_chat(req.prompt)
+    except InvalidInputError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except GuardrailBlockedError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
